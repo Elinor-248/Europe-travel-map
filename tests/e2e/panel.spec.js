@@ -108,8 +108,7 @@ test('紅色只用在 18px 以上的字；面板文字沒有被切掉', async ({
   }
 });
 
-test('點地圖上的路線圖示，面板捲到交通明細', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', '手機版的面板在里程碑 6 改成底部抽屜後再測');
+test('點地圖上的路線圖示，面板（手機是抽屜）展開並捲到交通明細', async ({ page }) => {
   await page.goto('./#country=CZE');
   await waitForMap(page);
   await page.waitForFunction(() => window.__travelMap.routeInfo().progress >= 1);

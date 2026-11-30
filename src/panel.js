@@ -21,16 +21,35 @@ function siteName(url) {
 
 const badge = (text = '估計值') => `<span class="badge">${esc(text)}</span>`;
 
-function introHtml(trips) {
+// 沒選國家時：標題、說明、目的地清單（可以用鍵盤操作；不支援 WebGL 時也靠它選目的地）
+function introHtml(trips, { noMap }) {
   const n = Object.keys(trips.destinations).length;
+  const items = Object.entries(trips.destinations)
+    .map(([code, d]) => {
+      const total = formatEur(tripCost(d).total);
+      return `<li><button type="button" class="dest-btn" data-code="${esc(code)}">
+        <span class="dest-name">${esc(d.countryZh)}・${esc(d.city.zh)}</span>
+        <span class="dest-total">${total}</span>
+      </button></li>`;
+    })
+    .join('');
+  const hint = noMap
+    ? `你的裝置無法顯示 3D 地圖，請從下面的清單選擇目的地。`
+    : `點地圖上的國家，或從下面的清單選擇，看從${esc(trips.meta.originCity.zh)}出發的路線與花費。`;
   return `
-    <p class="eyebrow">From Hamburg</p>
-    <h1>漢堡出發旅遊地圖</h1>
-    <p class="hint">點地圖上的國家，看從${esc(trips.meta.originCity.zh)}出發的路線與花費。目前有 ${n} 個目的地。</p>
+    <header class="trip-head">
+      <p class="eyebrow">From Hamburg</p>
+      <h1>漢堡出發旅遊地圖</h1>
+      <p class="hint">${hint}</p>
+    </header>
+    <section class="block" aria-labelledby="h-dests">
+      <h2 id="h-dests">${n} 個目的地</h2>
+      <ul class="dest-list">${items}</ul>
+    </section>
   `;
 }
 
-function tripHtml(trips, code) {
+function tripHtml(trips, code, { noMap }) {
   const { meta } = trips;
   const d = trips.destinations[code];
   const cost = tripCost(d);
@@ -106,11 +125,14 @@ function tripHtml(trips, code) {
       <p class="small">查價日期：${esc(meta.asOf)}・匯率 €1 ≈ NT$${esc(meta.twdRate)}</p>
     </section>
 
-    <button class="close-btn" type="button">關閉</button>
+    <button class="close-btn" type="button">${noMap ? '回到目的地清單' : '關閉'}</button>
   `;
 }
 
-export function createPanel(el, { trips, state }) {
+// 手機（寬度小於 768px）時，面板是底部抽屜
+const mobileQuery = window.matchMedia('(max-width: 767px)');
+
+export function createPanel(el, { trips, state, noMap = false }) {
   el.innerHTML = `
     <button class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body">
       <span class="panel-toggle-label">收合</span>
@@ -118,10 +140,32 @@ export function createPanel(el, { trips, state }) {
     <div class="panel-body" id="panel-body" aria-live="polite"></div>
   `;
   const body = el.querySelector('.panel-body');
+  const btn = el.querySelector('.panel-toggle');
+  const label = el.querySelector('.panel-toggle-label');
+
+  // 桌機：「收合」把側邊面板縮成窄條；手機：「展開」把底部抽屜拉高，「收合」只露出目的地和總費用
+  function isOpen() {
+    return mobileQuery.matches
+      ? document.body.classList.contains('drawer-open')
+      : !document.body.classList.contains('panel-collapsed');
+  }
+  function setOpen(open) {
+    if (mobileQuery.matches) document.body.classList.toggle('drawer-open', open);
+    else document.body.classList.toggle('panel-collapsed', !open);
+    btn.setAttribute('aria-expanded', String(open));
+    label.textContent = open ? '收合' : '展開';
+  }
+  btn.addEventListener('click', () => setOpen(!isOpen()));
+  // 換了桌機／手機版型時，按鈕文字跟著更新
+  mobileQuery.addEventListener?.('change', () => setOpen(isOpen()));
+  setOpen(isOpen());
 
   function render(code) {
-    body.innerHTML = code ? tripHtml(trips, code) : introHtml(trips);
+    body.innerHTML = code ? tripHtml(trips, code, { noMap }) : introHtml(trips, { noMap });
     body.querySelector('.close-btn')?.addEventListener('click', () => state.clear());
+    for (const b of body.querySelectorAll('.dest-btn')) {
+      b.addEventListener('click', () => state.select(b.dataset.code));
+    }
     el.scrollTop = 0;
     // 內容換了就淡入一次
     body.classList.remove('fade-in');
@@ -130,23 +174,25 @@ export function createPanel(el, { trips, state }) {
   }
 
   render(state.selected);
-  state.subscribe(render);
-
-  const btn = el.querySelector('.panel-toggle');
-  const label = el.querySelector('.panel-toggle-label');
-  function setCollapsed(collapsed) {
-    document.body.classList.toggle('panel-collapsed', collapsed);
-    btn.setAttribute('aria-expanded', String(!collapsed));
-    label.textContent = collapsed ? '展開' : '收合';
-  }
-  btn.addEventListener('click', () => setCollapsed(!document.body.classList.contains('panel-collapsed')));
+  state.subscribe((code) => {
+    // 用鍵盤在面板裡操作（從清單選目的地、按關閉）時，重畫後把焦點放回面板裡，
+    // 選了目的地 → 移到目的地標題；回到清單 → 移到第一個目的地按鈕
+    const focusWasInPanel = el.contains(document.activeElement);
+    render(code);
+    if (!focusWasInPanel) return;
+    const target = code ? body.querySelector('h1') : body.querySelector('.dest-btn');
+    if (target) {
+      if (code) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+  });
 
   return {
     // 點地圖上的路線時：展開面板、捲到那一段交通的明細並短暫標示
     focusSegments(dirs) {
       const items = dirs.map((d) => body.querySelector(`#segment-${d}`)).filter(Boolean);
       if (!items.length) return;
-      setCollapsed(false);
+      setOpen(true);
       items[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
       items[0].focus({ preventScroll: true });
       for (const it of items) {

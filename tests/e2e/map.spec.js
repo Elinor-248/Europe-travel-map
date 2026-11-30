@@ -99,7 +99,7 @@ test('開啟時：整個歐洲在畫面內、德國是起點色、目的地稍�
 });
 
 test('地圖可以拖曳、縮放、旋轉', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', '觸控手勢在里程碑 6 一起檢查');
+  test.skip(info.project.name === 'mobile', '手機的觸控手勢在 mobile.spec.js 檢查');
   await page.goto('./');
   await waitForMap(page);
   const vs = () => page.evaluate(() => {
@@ -137,7 +137,8 @@ test('地圖可以拖曳、縮放、旋轉', async ({ page }, info) => {
   expect(Math.abs(v3.bearing - v2.bearing), '右鍵拖曳要旋轉').toBeGreaterThan(5);
 });
 
-test('面板可以收合再展開', async ({ page }) => {
+test('面板可以收合再展開', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '手機的抽屜開關在 mobile.spec.js 檢查');
   await page.goto('./');
   await waitForMap(page);
   const btn = page.getByRole('button', { name: '收合' });

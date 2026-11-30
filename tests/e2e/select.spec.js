@@ -162,8 +162,9 @@ test('點海面、按關閉、按 Esc 都會取消選取並回到開啟視角', 
   const zoom1 = await page.evaluate(() => window.__travelMap.deck.getViewports()[0].zoom);
   expect(Math.abs(zoom1 - zoom0), '要回到開啟視角').toBeLessThan(0.05);
 
-  // 按關閉
+  // 按關閉（手機的抽屜收合時只露出目的地和總費用，要先展開才看得到「關閉」）
   await page.evaluate(() => window.__travelState.select('AUT'));
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: '展開' }).click();
   await page.getByRole('button', { name: '關閉' }).click();
   expect(await selected(page)).toBeNull();
 

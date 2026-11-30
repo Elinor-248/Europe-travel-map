@@ -95,33 +95,6 @@ body.panel-collapsed .panel-body {
   display: none;
 }
 
-/* 手機（< 768px）：先把面板放到底部；完整的抽屜在里程碑 6 做 */
-@media (max-width: 767px) {
-  #app {
-    flex-direction: column;
-  }
-  #panel {
-    width: 100%;
-    max-height: 30vh;
-    border-left: none;
-    border-top: 1px solid var(--line);
-  }
-  .panel-body {
-    padding: 16px 20px 20px;
-  }
-  .eyebrow {
-    font-size: 18px;
-  }
-  h1 {
-    font-size: 22px;
-    margin-bottom: 8px;
-  }
-  body.panel-collapsed #panel {
-    width: 100%;
-    height: 52px;
-  }
-}
-
 /* 滑鼠停留在國家上時的國名 */
 .map-tooltip {
   position: absolute;
@@ -419,4 +392,152 @@ body.panel-collapsed .panel-body {
 }
 .close-btn {
   margin-top: 24px;
+}
+
+/* ---------- 目的地清單（里程碑 6） ---------- */
+.dest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dest-list li + li {
+  margin-top: 6px;
+}
+.dest-btn {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dest-btn:hover {
+  border-color: var(--ink);
+}
+.dest-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.dest-name {
+  font-weight: 700;
+}
+.dest-total {
+  margin-left: auto;
+  font-size: 14px;
+}
+h1:focus {
+  outline: none;
+}
+
+/* ---------- 不支援 WebGL：不顯示地圖，只用文字清單 ---------- */
+body.no-webgl #map {
+  display: none;
+}
+body.no-webgl #panel {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  border-left: none;
+}
+body.no-webgl .panel-toggle {
+  display: none;
+}
+
+/* ---------- 手機（< 768px）：地圖在上，面板變成底部抽屜 ---------- */
+@media (max-width: 767px) {
+  #app {
+    flex-direction: column;
+  }
+  #panel {
+    width: 100%;
+    max-height: 42vh;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+  }
+  /* 抽屜上方的小把手（裝飾，提示可以拉開） */
+  #panel::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    background: var(--line);
+    border-radius: 2px;
+  }
+  body.drawer-open #panel {
+    max-height: 78vh;
+  }
+  /* 抽屜拉開時地圖只剩一小塊，先把圖例藏起來，免得蓋住路線 */
+  body.drawer-open .map-legend {
+    display: none;
+  }
+  .panel-body {
+    padding: 8px 20px 20px;
+  }
+  .panel-toggle {
+    top: 14px;
+  }
+  .eyebrow {
+    font-size: 17px;
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  .trip-head {
+    padding-right: 72px;
+  }
+  .hint {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  /* 收合時只露出目的地和總費用 */
+  body:not(.drawer-open) .panel-body > .block:not(.total),
+  body:not(.drawer-open) .total h2,
+  body:not(.drawer-open) .total-formula,
+  body:not(.drawer-open) .panel-body > .close-btn {
+    display: none;
+  }
+  body:not(.drawer-open) .total {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .total-eur {
+    font-size: 32px;
+  }
+  .total-twd {
+    font-size: 16px;
+  }
+  /* 桌機的「收合成窄條」在手機不用 */
+  body.panel-collapsed #panel {
+    width: 100%;
+  }
+  body.panel-collapsed .panel-body {
+    display: block;
+  }
+  body.no-webgl #panel {
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
+  body.no-webgl #panel::before {
+    display: none;
+  }
+  body.no-webgl .panel-body > .block:not(.total),
+  body.no-webgl .total h2,
+  body.no-webgl .total-formula,
+  body.no-webgl .panel-body > .close-btn {
+    display: revert;
+  }
+  body.no-webgl .total h2 {
+    display: flex;
+  }
 }

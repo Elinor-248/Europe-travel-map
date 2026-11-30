@@ -12,6 +12,14 @@ async function loadJson(name) {
   return res.json();
 }
 
+function supportsWebGL2() {
+  try {
+    return Boolean(document.createElement('canvas').getContext('webgl2'));
+  } catch {
+    return false;
+  }
+}
+
 async function start() {
   const [trips, geojson] = await Promise.all([loadJson('trips.json'), loadJson('europe.geojson')]);
   const validCodes = new Set(Object.keys(trips.destinations));
@@ -19,13 +27,19 @@ async function start() {
   const state = createState(validCodes);
   syncWithHash(state, validCodes);
 
-  const panel = createPanel(document.getElementById('panel'), { trips, state });
-  const map = createMap(document.getElementById('map'), {
-    geojson,
-    trips,
-    state,
-    onRouteClick: (dirs) => panel.focusSegments(dirs),
-  });
+  // 裝置不支援 WebGL2（deck.gl 需要）時，不畫地圖，只顯示文字版目的地清單
+  const noMap = !supportsWebGL2();
+  if (noMap) document.body.classList.add('no-webgl');
+
+  const panel = createPanel(document.getElementById('panel'), { trips, state, noMap });
+  const map = noMap
+    ? null
+    : createMap(document.getElementById('map'), {
+        geojson,
+        trips,
+        state,
+        onRouteClick: (dirs) => panel.focusSegments(dirs),
+      });
 
   // 按 Esc 取消選取、回到開啟視角
   window.addEventListener('keydown', (e) => {
@@ -40,4 +54,5 @@ async function start() {
 start().catch((err) => {
   console.error(err);
   document.getElementById('map').textContent = `地圖載入失敗：${err.message}`;
+  document.getElementById('map').classList.add('map-error');
 });
