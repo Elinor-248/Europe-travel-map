@@ -349,11 +349,27 @@ body.panel-collapsed .panel-body {
   margin: 0 0 12px;
   padding: 0;
 }
-.highlights li {
+.highlights a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 10px;
   font-size: 14px;
+  color: var(--ink);
+  text-decoration: none;
   border: 1px solid var(--ink);
   border-radius: 999px;
+}
+.highlights a:hover {
+  color: var(--panel);
+  background: var(--ink);
+}
+.highlights a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.highlights .ext {
+  font-size: 11px;
 }
 .daily {
   margin: 0;
