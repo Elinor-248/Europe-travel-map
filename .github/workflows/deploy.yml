@@ -1,0 +1,50 @@
+# 推到 main 分支時，自動檢查資料、跑邏輯測試、建置網站，並發布到 GitHub Pages
+# 第一次使用前要到 GitHub 的 repo → Settings → Pages，把 Source 設成「GitHub Actions」
+name: 部署到 GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # 也可以在 Actions 頁面手動按按鈕重新部署
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一時間只跑一次部署
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 安裝套件
+        run: npm ci
+      - name: 檢查 trips.json
+        run: node scripts/validate-data.js
+      - name: 邏輯測試
+        run: npx vitest run
+      - name: 建置網站
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 發布
+        id: deployment
+        uses: actions/deploy-pages@v4
