@@ -26,7 +26,7 @@
 | F1 | 歐洲 3D 地圖 | 開啟時看得到整個歐洲，國家是低矮板塊；德國用「起點色」；可拖曳、縮放、旋轉 |
 | F2 | 點選國家 | 只有 `trips.json` 裡有的國家可以點；滑鼠移上去顯示國名；其他國家點了沒反應 |
 | F3 | 路線 | 畫出漢堡到目的地城市的去程和回程；兩段交通方式相同時只畫一條 |
-| F4 | 交通方式 | flight＝拱起的虛線弧線，train＝貼地實線，bus＝貼地點線；路線中點有圖示；角落有圖例並註明「示意路線」 |
+| F4 | 交通方式 | 三種都是拱起的弧線，用線型分辨：flight＝虛線（拱得最高），train＝實線，bus＝點線；路線中點有圖示；角落有圖例並註明「示意路線」 |
 | F5 | 立體板塊 | 選中的國家升高（一般國家的 3 倍）並換成強調色，約 0.6 秒過場；其他國家淡化 |
 | F6 | 右側面板 | 目的地與天數 → 總費用（歐元＋台幣）→ 去回程交通 → 景點與每日花費 → 注意事項 → 資料來源與查價日期 |
 | F7 | 分享連結 | 選取狀態寫進網址 `#country=CZE`；打開這個網址會直接選好該國 |
@@ -38,8 +38,7 @@
 - 建置：Vite，純 JavaScript，不用 React、不用 TypeScript
 - 3D 地圖：deck.gl（`@deck.gl/core`、`@deck.gl/layers`），**不接底圖、不用任何需要金鑰的服務**
   - 國家板塊：`GeoJsonLayer`，`extruded: true`，用 `getElevation` 控制高度，`transitions` 做升降動畫
-  - 飛機：`ArcLayer`
-  - 火車、巴士：貼地的線（`PathLayer`，虛線／點線用 `PathStyleExtension`）
+  - 飛機、火車、巴士：都用 `ArcLayer` 畫弧線；虛線／點線在弧線圖層上自訂（不用另外的套件）
   - 交通圖示：`IconLayer`
   - 城市名稱：HTML 疊在地圖上，**不要用 TextLayer**（中文字型問題）
 - 國界資料：Natural Earth 1:50m 國家邊界，只留歐洲、裁掉海外領地，簡化後存成 `public/data/europe.geojson`，目標小於 500 KB
@@ -57,7 +56,7 @@ src/main.js                  進入點
 src/state.js                 選取狀態、和網址 hash 同步
 src/derive.js                費用加總、台幣換算（純函式，要有測試）
 src/map.js                   deck.gl 各圖層
-src/routes.js                路線計算：去回程畫幾條、地面線經過的點、弧線最高點（純函式，要有測試）
+src/routes.js                路線計算：去回程畫幾條、弧線上每一點的位置（純函式，要有測試）
 src/panel.js                 右側面板
 src/style.js                 色碼、字體等設定值（集中管理）
 tests/                       Vitest 與 Playwright 測試
@@ -98,7 +97,7 @@ scripts/validate-data.js     檢查 trips.json 格式
 1. 資料整理：`europe.geojson`、`validate-data.js`
 2. 地圖骨架：Vite 專案、低矮板塊、開啟視角、套用視覺風格
 3. 選取與升高：點國家、升高動畫、網址 hash
-4. 路線：弧線、地面線、圖示、圖例（先做靜態；「路線長出來」的動畫做得到再做，做不到改成淡入）
+4. 路線：弧線、圖示、圖例（先做靜態；「路線長出來」的動畫做得到再做，做不到改成淡入）
 5. 資訊面板：費用計算、明細、來源、估計值標記
 6. 手機版與部署：底部抽屜、不支援 WebGL 時顯示文字版目的地清單、GitHub Pages
 
