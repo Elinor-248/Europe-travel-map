@@ -58,9 +58,10 @@ const layerInfo = (page) =>
       const l = get(id);
       return {
         count: l?.props.data?.length ?? 0,
-        dashed: Boolean(l?.props.extensions?.some((e) => e.constructor.name === 'PathStyleExtension')),
-        dashArray: l?.props.getDashArray,
-        arcDashes: l?.props.dashes,
+        arc: l?.constructor.layerName === 'DashedGrowArcLayer',
+        dashes: l?.props.dashes,
+        dashRatio: l?.props.dashRatio,
+        height: l?.props.data?.[0]?.height,
       };
     };
     return { flight: info('route-flight'), train: info('route-train'), bus: info('route-bus'), icons: info('route-icons') };
@@ -97,15 +98,18 @@ for (const { code, mode, city } of EXAMPLES) {
     expect(route.lines[0].to[0]).toBeCloseTo(c.lon, 2);
     expect(route.lines[0].to[1]).toBeCloseTo(c.lat, 2);
 
-    // 線型：flight＝拱起的虛線弧線、train＝實線、bus＝點線；其他圖層是空的
+    // 線型：三種都是弧線；flight＝虛線（拱最高）、train＝實線、bus＝點線（短線段、間隔大）
     const L = await layerInfo(page);
     expect(L[mode].count).toBe(1);
+    expect(L[mode].arc, `${mode} 應該是弧線`).toBe(true);
     for (const m of ['flight', 'train', 'bus'].filter((x) => x !== mode)) expect(L[m].count).toBe(0);
-    if (mode === 'flight') expect(L.flight.arcDashes).toBeGreaterThan(0);
-    if (mode === 'train') expect(L.train.dashed).toBe(false);
+    expect(L[mode].dashRatio).toBe(ROUTE.styles[mode].dashRatio);
+    expect(L[mode].height).toBe(ROUTE.styles[mode].arcHeight);
+    if (mode === 'flight') expect(L.flight.dashes).toBeGreaterThan(0);
+    if (mode === 'train') expect(L.train.dashes).toBe(0);
     if (mode === 'bus') {
-      expect(L.bus.dashed).toBe(true);
-      expect(L.bus.dashArray).toEqual(ROUTE.busDash);
+      expect(L.bus.dashes).toBeGreaterThan(0);
+      expect(L.bus.dashRatio).toBeLessThan(ROUTE.styles.flight.dashRatio); // 點比飛機的虛線短
     }
 
     // 路線中點有圖示：在畫面上那個位置看得到圖示的深藍或奶油色
@@ -238,7 +242,7 @@ test('路線不會被升起的板塊擋住而斷掉；漢堡和目的地的圓�
       expect(bottom.ink, `${code}：${name}圓點下半部（深藍比例 ${bottom.ink.toFixed(2)}）`).toBeGreaterThan(0.6);
     }
 
-    // 地面線（實線）：沿路每一段都看得到線
+    // 火車（實線弧線）：沿路每一段都看得到線，不會斷掉
     if (geo.mode === 'train') {
       const pts = geo.path;
       const missing = [];
