@@ -91,7 +91,25 @@ test('點捷克：升高變紅、德國維持青綠、其他國家淡化、網�
   await page.screenshot({ path: `tests/screenshots/m3-${info.project.name}-select-cze.png` });
 
   // 捷克頂面在「升高後」的高度是紅色 → 確實升起來了
-  const cz = await project(page, 15.3, 49.8, RAISED);
+  // （挑一個沒有被城市名稱等 HTML 蓋住的點）
+  let cz = null;
+  for (const [lon, lat] of [[15.3, 49.8], [16.8, 49.6], [13.6, 49.6], [15.2, 50.4]]) {
+    const p = await project(page, lon, lat, RAISED);
+    // 名稱框設了滑鼠穿透，elementFromPoint 看不到它們，所以直接比對位置
+    const onCanvas = await page.evaluate(([x, y]) => {
+      const covers = [...document.querySelectorAll('.city-label, .map-legend, .map-tooltip')].some((el) => {
+        if (el.hidden || getComputedStyle(el).visibility === 'hidden') return false;
+        const r = el.getBoundingClientRect();
+        return x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3;
+      });
+      return !covers && document.elementFromPoint(x, y)?.tagName === 'CANVAS';
+    }, [p.x, p.y]);
+    if (onCanvas) {
+      cz = p;
+      break;
+    }
+  }
+  expect(cz, '捷克頂面應該有沒被蓋住的地方').not.toBeNull();
   expectRgb(await pixelAt(page, cz.x, cz.y), hexToRgb(COLORS.selectedTop), '捷克頂面（升高後）');
   // 德國維持起點色
   const de = await visiblePoint(page, [['DEU', 9.5, 51.5], ['DEU', 10.5, 52.5], ['DEU', 11.5, 50.5]]);

@@ -154,3 +154,82 @@ body.panel-collapsed .panel-body {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* 城市名稱 */
+.city-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 8px;
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+.city-label--origin {
+  color: var(--panel);
+  background: var(--ink);
+}
+
+/* 圖例 */
+.map-legend {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 10px 14px 10px;
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--ink);
+  z-index: 1;
+  pointer-events: none;
+}
+.map-legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+}
+.legend-title {
+  margin: 0 0 4px;
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 700;
+  font-size: 14px;
+}
+.legend-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.legend-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .map-legend {
+    left: 8px;
+    bottom: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .map-legend li {
+    height: 22px;
+  }
+  .legend-title {
+    display: none;
+  }
+}

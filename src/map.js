@@ -1,7 +1,9 @@
 // deck.gl 地圖：國家板塊、國界線、滑鼠停留提示、選取後的升高與鏡頭
 import { Deck, MapView, WebMercatorViewport, FlyToInterpolator } from '@deck.gl/core';
-import { GeoJsonLayer, PathLayer, SolidPolygonLayer } from '@deck.gl/layers';
-import { CAMERA, COLORS, DERIVED, ELEVATION, INITIAL_VIEW, ORIGIN_COUNTRY, hexToRgb } from './style.js';
+import { ArcLayer, GeoJsonLayer, IconLayer, PathLayer, ScatterplotLayer, SolidPolygonLayer } from '@deck.gl/layers';
+import { PathStyleExtension } from '@deck.gl/extensions';
+import { CAMERA, COLORS, DERIVED, ELEVATION, INITIAL_VIEW, ORIGIN_COUNTRY, ROUTE, hexToRgb } from './style.js';
+import { arcApex, distanceMeters, groundPath, inFeature, pathMidpoint, routeLines, slicePath } from './routes.js';
 
 // deck.gl 的立體多邊形，頂面和側面只能用同一個顏色，而且會自動打光讓顏色變暗。
 // 這個小改版：
@@ -19,6 +21,70 @@ class SlabPolygonLayer extends SolidPolygonLayer {
   }
 }
 SlabPolygonLayer.layerName = 'SlabPolygonLayer';
+
+// 飛機弧線：在 deck.gl 的 ArcLayer 上加兩個效果
+// - 虛線：沿著弧線每隔一段就留白（dashes＝整條弧線分成幾段）
+// - 長出來：只畫從起點到 progress（0～1）的部分
+const arcStyleModule = {
+  name: 'arcStyle',
+  fs: `\
+uniform arcStyleUniforms {
+  float progress;
+  float dashes;
+} arcStyle;
+`,
+  uniformTypes: { progress: 'f32', dashes: 'f32' },
+};
+class DashedGrowArcLayer extends ArcLayer {
+  getShaders() {
+    const shaders = super.getShaders();
+    shaders.modules = [...shaders.modules, arcStyleModule];
+    shaders.inject = {
+      ...shaders.inject,
+      'fs:DECKGL_FILTER_COLOR': `
+        if (geometry.uv.x > arcStyle.progress) discard;
+        if (arcStyle.dashes > 0.0 && fract(geometry.uv.x * arcStyle.dashes) > 0.6) discard;
+      `,
+    };
+    return shaders;
+  }
+  draw(params) {
+    this.state.model?.shaderInputs.setProps({ arcStyle: { progress: this.props.progress, dashes: this.props.dashes } });
+    super.draw(params);
+  }
+}
+DashedGrowArcLayer.layerName = 'DashedGrowArcLayer';
+DashedGrowArcLayer.defaultProps = { progress: 1, dashes: 0 };
+
+// 交通圖示（SVG，深藍線條＋奶油色圓底）
+const INK = COLORS.ink;
+const ICON_GLYPH = {
+  flight: `<path fill="${INK}" d="M32 11c2.2 0 3.4 2.2 3.4 5v9.6l14.6 8.6v4.6l-14.6-4.4v9.2l5 3.8v3.6l-8.4-2.4-8.4 2.4v-3.6l5-3.8v-9.2L14 38.8v-4.6l14.6-8.6V16c0-2.8 1.2-5 3.4-5z"/>`,
+  train: `<rect x="21" y="13" width="22" height="29" rx="5" fill="${INK}"/><rect x="25" y="17" width="14" height="9" rx="1.5" fill="${COLORS.panel}"/><circle cx="26.5" cy="35" r="2.3" fill="${COLORS.panel}"/><circle cx="37.5" cy="35" r="2.3" fill="${COLORS.panel}"/><path d="M24 42l-4 8M40 42l4 8" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
+  bus: `<rect x="17" y="15" width="30" height="28" rx="5" fill="${INK}"/><rect x="21" y="19" width="22" height="10" rx="1.5" fill="${COLORS.panel}"/><circle cx="24" cy="36" r="2.3" fill="${COLORS.panel}"/><circle cx="40" cy="36" r="2.3" fill="${COLORS.panel}"/><rect x="19" y="43" width="6" height="6" rx="1.5" fill="${INK}"/><rect x="39" y="43" width="6" height="6" rx="1.5" fill="${INK}"/>`,
+};
+export function iconSvg(mode) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="${COLORS.panel}" stroke="${INK}" stroke-width="3.5"/>${ICON_GLYPH[mode]}</svg>`;
+}
+const ICON = Object.fromEntries(
+  Object.keys(ICON_GLYPH).map((mode) => [
+    mode,
+    { id: mode, url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg(mode))}`, width: 64, height: 64 },
+  ]),
+);
+export const MODE_ZH = { flight: '飛機', train: '火車', bus: '巴士' };
+
+// 圖例上的線型示意（SVG）
+function legendLine(mode) {
+  const c = INK;
+  if (mode === 'flight') {
+    return `<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true"><path d="M3 15 Q22 -5 41 15" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="5 4"/></svg>`;
+  }
+  if (mode === 'train') {
+    return `<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true"><path d="M3 9 H41" stroke="${c}" stroke-width="3"/></svg>`;
+  }
+  return `<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true">${[5, 13, 21, 29, 37].map((x) => `<circle cx="${x + 1}" cy="9" r="2" fill="${c}"/>`).join('')}</svg>`;
+}
 
 // 多少範圍內的「按下→放開」算一次點擊
 const CLICK = { maxMovePx: 6, maxMs: 500 };
@@ -141,6 +207,195 @@ export function createMap(container, { geojson, trips, state }) {
   container.appendChild(tooltip);
 
   const look = (iso3) => countryLook(iso3, { selected: state.selected, tripCodes });
+  const features = Object.fromEntries(geojson.features.map((f) => [f.properties.iso3, f]));
+  const INK_RGB = hexToRgb(COLORS.ink);
+  const origin = trips.meta.originCity;
+  const raisedZ = ELEVATION.base * ELEVATION.selectedMultiplier;
+
+  // ---- 路線 ----
+  // 選了國家之後，先算好整條路線（完整形狀），動畫時再依 progress 截取
+  let route = null; // { code, lines: [{ mode, dirs, lane, path | source/target, iconAt }] }
+  let progress = 0; // 0～1：路線長到哪裡
+  let animId = 0;
+
+  function buildRoute(code) {
+    const d = trips.destinations[code];
+    const destFeature = features[code];
+    const from = [origin.lon, origin.lat];
+    const to = [d.city.lon, d.city.lat];
+    const heightAt = (p) => (inFeature(p, destFeature) ? raisedZ : ELEVATION.base) + ROUTE.lift;
+    const km = distanceMeters(from, to) / 1000;
+    const lines = routeLines(d).map((l) => {
+      if (l.mode === 'flight') {
+        const source = [...from, ELEVATION.base + ROUTE.lift];
+        const target = [...to, raisedZ + ROUTE.lift];
+        const height = ROUTE.arcHeight + l.lane * ROUTE.arcHeightStep;
+        return { ...l, source, target, height, dashes: Math.max(6, Math.round(km / ROUTE.flightDashKm)), iconAt: arcApex(source, target, height) };
+      }
+      const path = groundPath(from, to, { lane: l.lane, heightAt });
+      return { ...l, path, iconAt: pathMidpoint(path) };
+    });
+    return { code, lines, cityAt: [...to, raisedZ + ROUTE.lift] };
+  }
+
+  function routeLayers() {
+    if (!route) return [];
+    const flights = route.lines.filter((l) => l.mode === 'flight');
+    const grounds = route.lines.filter((l) => l.mode !== 'flight');
+    const visible = (mode) => grounds.filter((l) => l.mode === mode).map((l) => ({ ...l, shown: slicePath(l.path, progress) }));
+    const cityPoints = [{ position: [origin.lon, origin.lat, ELEVATION.base + ROUTE.lift] }];
+    if (progress >= 1) cityPoints.push({ position: route.cityAt });
+    return [
+      new DashedGrowArcLayer({
+        id: 'route-flight',
+        data: flights,
+        getSourcePosition: (l) => l.source,
+        getTargetPosition: (l) => l.target,
+        getSourceColor: INK_RGB,
+        getTargetColor: INK_RGB,
+        getHeight: (l) => l.height,
+        getWidth: ROUTE.widthPx,
+        widthUnits: 'pixels',
+        numSegments: 120,
+        progress,
+        dashes: flights[0]?.dashes ?? 0,
+      }),
+      new PathLayer({
+        id: 'route-train',
+        data: visible('train'),
+        getPath: (l) => l.shown,
+        getColor: INK_RGB,
+        getWidth: ROUTE.widthPx,
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+        updateTriggers: { getPath: progress },
+      }),
+      new PathLayer({
+        id: 'route-bus',
+        data: visible('bus'),
+        getPath: (l) => l.shown,
+        getColor: INK_RGB,
+        getWidth: ROUTE.widthPx + 2, // 點線比實線粗一點，點才看得清楚
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+        getDashArray: ROUTE.busDash,
+        dashJustified: false,
+        extensions: [new PathStyleExtension({ dash: true, highPrecisionDash: true })],
+        updateTriggers: { getPath: progress },
+      }),
+      new ScatterplotLayer({
+        id: 'route-cities',
+        data: cityPoints,
+        getPosition: (p) => p.position,
+        getRadius: ROUTE.dotPx,
+        radiusUnits: 'pixels',
+        getFillColor: INK_RGB,
+        stroked: true,
+        getLineColor: hexToRgb(COLORS.panel),
+        getLineWidth: 2,
+        lineWidthUnits: 'pixels',
+        billboard: true,
+      }),
+      new IconLayer({
+        id: 'route-icons',
+        // 路線長過一半，中點的圖示才出現
+        data: progress >= 0.5 ? route.lines : [],
+        getPosition: (l) => l.iconAt,
+        getIcon: (l) => ICON[l.mode],
+        getSize: ROUTE.iconPx,
+        sizeUnits: 'pixels',
+        billboard: true,
+        parameters: { depthCompare: 'always' }, // 圖示永遠畫在最上層，不會被板塊擋住
+      }),
+    ];
+  }
+
+  // 「從漢堡長出來」的動畫；系統設定「減少動態效果」時直接畫完整路線
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function startGrow() {
+    cancelAnimationFrame(animId);
+    if (!route || reduceMotion) {
+      progress = 1;
+      render();
+      return;
+    }
+    progress = 0;
+    const t0 = performance.now() + ROUTE.growDelayMs;
+    const step = (now) => {
+      progress = Math.min(1, Math.max(0, (now - t0) / ROUTE.growMs));
+      render();
+      if (progress < 1) animId = requestAnimationFrame(step);
+    };
+    animId = requestAnimationFrame(step);
+  }
+
+  // ---- 城市名稱（HTML 疊在地圖上，中文字才清楚）----
+  const labelOrigin = document.createElement('div');
+  labelOrigin.className = 'city-label city-label--origin';
+  labelOrigin.textContent = origin.zh;
+  const labelDest = document.createElement('div');
+  labelDest.className = 'city-label';
+  labelDest.hidden = true;
+  container.append(labelOrigin, labelDest);
+
+  // 名稱放在城市點的哪一側：awayFrom 是另一端城市的位置，名稱放在「背對它」的方向，
+  // 這樣名稱不會擋住路線和中間的圖示。沒有另一端時放在正上方。
+  function placeLabel(el, lonLatZ, awayFrom) {
+    const vp = deck.getViewports()[0];
+    if (!vp) return;
+    const [x, y] = vp.project(lonLatZ);
+    let ux = 0;
+    let uy = -1;
+    if (awayFrom) {
+      const [ax, ay] = vp.project(awayFrom);
+      const len = Math.hypot(x - ax, y - ay);
+      if (len > 1) {
+        ux = (x - ax) / len;
+        uy = (y - ay) / len;
+      }
+    }
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    // 從城市點往外推：留 10px 間距，再加上名稱框在這個方向上的半寬／半高
+    const k = 10 + Math.abs(ux) * (w / 2) + Math.abs(uy) * (h / 2);
+    let left = x + ux * k - w / 2;
+    let top = y + uy * k - h / 2;
+    // 不要超出地圖，也不要被左下角的圖例蓋住
+    const m = 4;
+    left = Math.min(Math.max(left, m), vp.width - w - m);
+    let bottom = vp.height - m;
+    if (left < legend.offsetLeft + legend.offsetWidth + m) bottom = Math.min(bottom, legend.offsetTop - m);
+    top = Math.min(Math.max(top, m), bottom - h);
+    const inside = x >= 0 && y >= 0 && x <= vp.width && y <= vp.height;
+    el.style.visibility = inside ? 'visible' : 'hidden';
+    el.style.transform = `translate(${left}px, ${top}px)`;
+  }
+  function updateLabels() {
+    const originAt = [origin.lon, origin.lat, ELEVATION.base + ROUTE.lift];
+    placeLabel(labelOrigin, originAt, route?.cityAt);
+    const showDest = route && progress >= 1;
+    labelDest.hidden = !showDest;
+    if (showDest) {
+      labelDest.textContent = trips.destinations[route.code].city.zh;
+      placeLabel(labelDest, route.cityAt, originAt);
+    }
+  }
+
+  // ---- 圖例 ----
+  const legend = document.createElement('div');
+  legend.className = 'map-legend';
+  legend.innerHTML = `
+    <p class="legend-title">交通方式</p>
+    <ul>
+      ${['flight', 'train', 'bus']
+        .map((m) => `<li>${legendLine(m)}<span class="legend-icon">${iconSvg(m)}</span><span>${MODE_ZH[m]}</span></li>`)
+        .join('')}
+    </ul>
+    <p class="legend-note">示意路線，非實際行駛路徑</p>
+  `;
+  container.appendChild(legend);
 
   function layers() {
     const sel = state.selected;
@@ -189,6 +444,7 @@ export function createMap(container, { geojson, trips, state }) {
         getWidth: DERIVED.hoverOutlineWidth,
         widthUnits: 'pixels',
       }),
+      ...routeLayers(),
     ];
   }
 
@@ -242,6 +498,7 @@ export function createMap(container, { geojson, trips, state }) {
     layers: [],
     style: { background: COLORS.sea },
     onHover,
+    onAfterRender: updateLabels,
     getCursor: ({ isDragging }) => (isDragging ? 'grabbing' : hovered ? 'pointer' : 'grab'),
   });
   render();
@@ -269,14 +526,32 @@ export function createMap(container, { geojson, trips, state }) {
   state.subscribe((code) => {
     hovered = null;
     tooltip.hidden = true;
-    render();
+    route = code ? buildRoute(code) : null;
+    startGrow();
     if (code) flyTo(tripView(code));
     else flyTo(computeInitialViewState(...size()));
   });
   // 開網頁時網址已經帶了國家：直接飛過去
   if (state.selected) {
+    route = buildRoute(state.selected);
+    startGrow();
     flyTo(tripView(state.selected));
   }
 
-  return { deck };
+  return {
+    deck,
+    // 給自動測試用：目前畫了哪些路線、長到哪裡
+    routeInfo: () => ({
+      progress,
+      lines: route
+        ? route.lines.map((l) => ({
+            mode: l.mode,
+            dirs: l.dirs,
+            iconAt: l.iconAt,
+            from: l.source ?? l.path[0],
+            to: l.target ?? l.path[l.path.length - 1],
+          }))
+        : [],
+    }),
+  };
 }

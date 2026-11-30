@@ -36,6 +36,20 @@ export const CAMERA = {
   raisedPadLat: 2, // 北邊再多留幾度，給升高的板塊（它在畫面上會往上長）
 };
 
+// 路線（顏色用 COLORS.ink）
+export const ROUTE = {
+  widthPx: 3, // 線寬（像素）
+  busDash: [1.6, 3.4], // 巴士點線：點的長度＋間隔（單位約是線寬；斜看時會被壓短，所以要設大一點）
+  flightDashKm: 40, // 飛機虛線：每一段（線＋空白）大約幾公里
+  arcHeight: 0.5, // 飛機弧線拱起的程度（相對於距離）
+  arcHeightStep: 0.2, // 兩條弧線並排時，高度差多少
+  lift: 3000, // 線離板塊頂面多高（公尺），避免和頂面互相閃爍
+  growDelayMs: 650, // 選國家後，等板塊升起再開始畫路線
+  growMs: 900, // 路線從漢堡長到目的地的時間
+  iconPx: 30, // 交通圖示大小
+  dotPx: 5, // 城市圓點半徑
+};
+
 // 起點國家（德國）的 ISO 三碼
 export const ORIGIN_COUNTRY = 'DEU';
 
