@@ -192,7 +192,7 @@ function computeTripViewState(width, height, origin, countryBox) {
   return fitView(width, height, bounds, { maxZoom: CAMERA.maxZoom });
 }
 
-export function createMap(container, { geojson, trips, state }) {
+export function createMap(container, { geojson, trips, state, onRouteClick }) {
   const tripCodes = new Set(Object.keys(trips.destinations));
   const rings = buildRings(geojson);
   const boxes = Object.fromEntries(geojson.features.map((f) => [f.properties.iso3, bboxOf(f)]));
@@ -248,6 +248,7 @@ export function createMap(container, { geojson, trips, state }) {
     return [
       new DashedGrowArcLayer({
         id: 'route-flight',
+        pickable: true,
         data: flights,
         getSourcePosition: (l) => l.source,
         getTargetPosition: (l) => l.target,
@@ -262,6 +263,7 @@ export function createMap(container, { geojson, trips, state }) {
       }),
       new PathLayer({
         id: 'route-train',
+        pickable: true,
         data: visible('train'),
         getPath: (l) => l.shown,
         getColor: INK_RGB,
@@ -273,6 +275,7 @@ export function createMap(container, { geojson, trips, state }) {
       }),
       new PathLayer({
         id: 'route-bus',
+        pickable: true,
         data: visible('bus'),
         getPath: (l) => l.shown,
         getColor: INK_RGB,
@@ -300,6 +303,7 @@ export function createMap(container, { geojson, trips, state }) {
       }),
       new IconLayer({
         id: 'route-icons',
+        pickable: true,
         // 路線長過一半，中點的圖示才出現
         data: progress >= 0.5 ? route.lines : [],
         getPosition: (l) => l.iconAt,
@@ -452,7 +456,9 @@ export function createMap(container, { geojson, trips, state }) {
     deck.setProps({ layers: layers() });
   }
 
+  let hoverRoute = false;
   function onHover(info) {
+    hoverRoute = Boolean(info.layer?.id?.startsWith('route-') && info.object?.dirs);
     const iso3 = info.object?.properties?.iso3;
     const next = iso3 && tripCodes.has(iso3) ? iso3 : null;
     if (next) {
@@ -469,6 +475,11 @@ export function createMap(container, { geojson, trips, state }) {
   }
 
   function onClick(info) {
+    // 點到路線或圖示：讓面板捲到那一段交通的明細
+    if (info?.layer?.id?.startsWith('route-') && info.object?.dirs) {
+      onRouteClick?.(info.object.dirs);
+      return;
+    }
     const iso3 = info?.object?.properties?.iso3;
     if (iso3 && tripCodes.has(iso3)) state.select(iso3);
     else if (!info?.object) state.clear(); // 點海面：取消選取
@@ -499,7 +510,7 @@ export function createMap(container, { geojson, trips, state }) {
     style: { background: COLORS.sea },
     onHover,
     onAfterRender: updateLabels,
-    getCursor: ({ isDragging }) => (isDragging ? 'grabbing' : hovered ? 'pointer' : 'grab'),
+    getCursor: ({ isDragging }) => (isDragging ? 'grabbing' : hovered || hoverRoute ? 'pointer' : 'grab'),
   });
   render();
 
@@ -520,7 +531,8 @@ export function createMap(container, { geojson, trips, state }) {
     const canvas = deck.getCanvas();
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
-    onClick(deck.pickObject({ x: e.clientX - r.left, y: e.clientY - r.top, radius: 2 }));
+    // 半徑放寬到 6px，細細的路線比較好點到
+    onClick(deck.pickObject({ x: e.clientX - r.left, y: e.clientY - r.top, radius: 6 }));
   });
 
   state.subscribe((code) => {

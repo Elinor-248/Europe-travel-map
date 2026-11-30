@@ -57,6 +57,7 @@ src/main.js                  進入點
 src/state.js                 選取狀態、和網址 hash 同步
 src/derive.js                費用加總、台幣換算（純函式，要有測試）
 src/map.js                   deck.gl 各圖層
+src/routes.js                路線計算：去回程畫幾條、地面線經過的點、弧線最高點（純函式，要有測試）
 src/panel.js                 右側面板
 src/style.js                 色碼、字體等設定值（集中管理）
 tests/                       Vitest 與 Playwright 測試

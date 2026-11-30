@@ -19,8 +19,13 @@ async function start() {
   const state = createState(validCodes);
   syncWithHash(state, validCodes);
 
-  createPanel(document.getElementById('panel'), { trips, state });
-  const map = createMap(document.getElementById('map'), { geojson, trips, state });
+  const panel = createPanel(document.getElementById('panel'), { trips, state });
+  const map = createMap(document.getElementById('map'), {
+    geojson,
+    trips,
+    state,
+    onRouteClick: (dirs) => panel.focusSegments(dirs),
+  });
 
   // 按 Esc 取消選取、回到開啟視角
   window.addEventListener('keydown', (e) => {
