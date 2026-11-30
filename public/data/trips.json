@@ -32,7 +32,7 @@
       "dailyCost": [90, 130],
       "dailyCostSource": null,
       "highlights": ["美泉宮", "聖史蒂芬大教堂", "國家歌劇院站票", "市政廳廣場溜冰場"],
-      "tips": "廉航只有 Eurowings 直飛，票價只含小包包，登機箱或托運另外加錢。四國裡物價最高。"
+      "tips": "廉航只有 Eurowings 直飛，票價只含小包包，登機箱或托運另外加錢。每日花費在這幾國裡最高。"
     },
     "HUN": {
       "countryZh": "匈牙利",
@@ -66,7 +66,7 @@
       "nights": 3,
       "segments": [
         { "dir": "out", "mode": "bus", "operator": "FlixBus", "price": [14, 45], "hours": 6.5, "source": "https://www.omio.com/travel/hamburg/amsterdam" },
-        { "dir": "back", "mode": "bus", "operator": "FlixBus", "price": [24, 45], "hours": 6.5, "source": "https://www.omio.com/trains/amsterdam/hamburg" }
+        { "dir": "back", "mode": "bus", "operator": "FlixBus", "price": [24, 45], "hours": 6.5, "source": "https://www.omio.com/travel/amsterdam/hamburg" }
       ],
       "dailyCost": [70, 120],
       "dailyCostSource": "https://thesavvybackpacker.com/city-price-guides/",

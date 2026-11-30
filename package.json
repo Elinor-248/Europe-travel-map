@@ -1,0 +1,9 @@
+{
+  "name": "europe-travel-map",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate-data.js"
+  }
+}
