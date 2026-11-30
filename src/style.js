@@ -33,7 +33,7 @@ export const CAMERA = {
   maxZoom: 4.8, // 飛過去時最多放大到多少（漢堡和哥本哈根很近，不限制會放太大）
   minPadLon: 3, // 飛過去時，漢堡和目的地國家外面至少再留幾度經度
   minPadLat: 2, // 同上，緯度
-  raisedPadLat: 4, // 北邊再多留幾度，給升高的板塊（它在畫面上會往上長）
+  raisedPadLat: 2, // 北邊再多留幾度，給升高的板塊（它在畫面上會往上長）
 };
 
 // 起點國家（德國）的 ISO 三碼
@@ -42,7 +42,7 @@ export const ORIGIN_COUNTRY = 'DEU';
 // 板塊高度（公尺）。地圖上 1 公尺和水平距離同比例，所以要設得很高才看得出厚度
 export const ELEVATION = {
   base: 60000, // 一般國家、德國
-  selectedMultiplier: 7, // 選中的國家是一般高度的幾倍（規格 6–8 倍）
+  selectedMultiplier: 3, // 選中的國家是一般高度的幾倍（規格 3 倍，擁有者看過對照圖後決定）
   transitionMs: 600, // 升降過場時間
 };
 

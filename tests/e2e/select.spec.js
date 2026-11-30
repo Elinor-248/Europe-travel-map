@@ -105,7 +105,7 @@ test('點捷克：升高變紅、德國維持青綠、其他國家淡化、網�
   const trip = await visiblePoint(page, [['AUT', 11.5, 47.2], ['AUT', 14.5, 47.6], ['DNK', 9.2, 56], ['NLD', 5.8, 52.4]]);
   expectRgb(await pixelAt(page, trip.x, trip.y), fade(DERIVED.tripTop), `${trip.iso3} 頂面（淡化）`);
 
-  // 高度數值：捷克是一般國家的 7 倍
+  // 高度數值：捷克是一般國家的 3 倍
   const elev = await page.evaluate(() => {
     const layer = window.__travelMap.deck.layerManager.layers.find((l) => l.id === 'countries');
     const get = layer.props.getElevation;

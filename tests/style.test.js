@@ -16,9 +16,8 @@ it('色碼和規格一致', () => {
   });
 });
 
-it('選中國家的高度倍數在 6–8 倍之間、過場約 0.6 秒', () => {
-  expect(ELEVATION.selectedMultiplier).toBeGreaterThanOrEqual(6);
-  expect(ELEVATION.selectedMultiplier).toBeLessThanOrEqual(8);
+it('選中國家的高度是一般國家的 3 倍、過場約 0.6 秒', () => {
+  expect(ELEVATION.selectedMultiplier).toBe(3);
   expect(ELEVATION.transitionMs).toBe(600);
 });
 
