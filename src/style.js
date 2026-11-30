@@ -38,10 +38,16 @@ export const CAMERA = {
 
 // 路線（顏色用 COLORS.ink）
 export const ROUTE = {
-  widthPx: 3, // 線寬（像素）
-  busDash: [1.6, 3.4], // 巴士點線：點的長度＋間隔（單位約是線寬；斜看時會被壓短，所以要設大一點）
-  flightDashKm: 40, // 飛機虛線：每一段（線＋空白）大約幾公里
-  arcHeight: 0.5, // 飛機弧線拱起的程度（相對於距離）
+  // 三種交通都畫成弧線，用線型分辨；飛機拱得最高
+  //   arcHeight：拱起的程度（相對於距離）
+  //   dashKm：虛線每一段（線＋空白）大約幾公里；0＝實線
+  //   dashRatio：每一段裡「線」佔多少（其餘是空白）
+  //   widthPx：線寬（像素）
+  styles: {
+    flight: { arcHeight: 0.5, dashKm: 40, dashRatio: 0.6, widthPx: 3 }, // 虛線
+    train: { arcHeight: 0.3, dashKm: 0, dashRatio: 1, widthPx: 3 }, // 實線
+    bus: { arcHeight: 0.3, dashKm: 14, dashRatio: 0.35, widthPx: 4 }, // 點線（短線段、間隔大）
+  },
   arcHeightStep: 0.2, // 兩條弧線並排時，高度差多少
   lift: 3000, // 線離板塊頂面多高（公尺），避免和頂面互相閃爍
   growDelayMs: 650, // 選國家後，等板塊升起再開始畫路線
