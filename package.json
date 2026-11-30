@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "validate": "node scripts/validate-data.js",
     "test": "vitest run",
-    "test:e2e": "playwright test --trace off"
+    "test:e2e": "playwright test --trace off",
+    "build:single": "node scripts/build-single-html.js"
   },
   "dependencies": {
     "@deck.gl/core": "^9.4.2",

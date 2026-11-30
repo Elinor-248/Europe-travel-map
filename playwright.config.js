@@ -23,5 +23,13 @@ export default defineConfig({
       url: 'http://localhost:4173/Europe-travel-map/',
       reuseExistingServer: false,
     },
+    // 單一檔案版（npm run build:single），給 single.spec.js 用
+    // （Vite 不能同時開兩個預覽，所以用 Python 內建的簡易伺服器，放在和 GitHub Pages 一樣的 /Europe-travel-map/ 路徑）
+    {
+      command:
+        'npm run build:single && rm -rf .single-site && mkdir -p .single-site/Europe-travel-map && cp dist-single/index.html .single-site/Europe-travel-map/ && python3 -m http.server 4174 -d .single-site',
+      url: 'http://localhost:4174/Europe-travel-map/',
+      reuseExistingServer: false,
+    },
   ],
 });

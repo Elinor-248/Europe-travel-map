@@ -6,7 +6,11 @@ import { createState, syncWithHash } from './state.js';
 
 const BASE = import.meta.env.BASE_URL;
 
+// 讀資料：單一檔案版（npm run build:single）會把資料直接嵌在網頁裡，
+// 有嵌入就直接用；開發版和一般建置則去下載 public/data/ 裡的檔案
 async function loadJson(name) {
+  const embedded = document.querySelector(`script[type="application/json"][data-file="${name}"]`);
+  if (embedded) return JSON.parse(embedded.textContent);
   const res = await fetch(`${BASE}data/${name}`);
   if (!res.ok) throw new Error(`讀不到 ${name}（${res.status}）`);
   return res.json();
