@@ -5,6 +5,12 @@
 完整規格書：專案根目錄的 `SPEC.md`，開始工作前一併讀完。
 （`SPEC.md` 和本文件衝突時，以本文件為準。）
 
+**分支說明（作業交付後）**
+
+- `main`：交付用，只放 4 個檔案：`README.md`、`CLAUDE.md`、`SPEC.md`、`index.html`。`index.html` 是「單一檔案版」，程式、樣式、資料全部在裡面，GitHub Pages 直接發布它。
+- `source`：完整原始碼、測試、資料檢查程式都在這裡。**要改功能或資料，一律在 `source` 改**，跑完第 9 節的檢核後，用 `npm run build:single` 產生 `dist-single/index.html`，再把它複製成 `main` 的 `index.html`。不要直接改 `main` 的 `index.html`（裡面是壓縮過的程式，改了也會在下次產生時被蓋掉）。
+- 下面第 4–9 節描述的都是 `source` 分支的內容。
+
 ---
 
 ## 1. 專案一句話
@@ -43,7 +49,8 @@
   - 城市名稱：HTML 疊在地圖上，**不要用 TextLayer**（中文字型問題）
 - 國界資料：Natural Earth 1:50m 國家邊界，只留歐洲、裁掉海外領地，簡化後存成 `public/data/europe.geojson`，目標小於 500 KB
 - 測試：Vitest（邏輯）、Playwright（截圖與互動）
-- 部署：GitHub Pages，用 GitHub Actions 自動建置；`vite.config.js` 的 `base` 要設成 `/<repo 名稱>/`
+- 部署：GitHub Pages，從 `main` 分支直接發布單一檔案版 `index.html`（Settings → Pages → Source 選「Deploy from a branch」、`main`、`/ (root)`）
+  - `source` 分支的 `vite.config.js` 的 `base` 設成 `/<repo 名稱>/`；`npm run build:single` 會改用相對路徑，產生的檔案放在哪裡都能開
 
 要加任何新的套件，先問擁有者。
 
@@ -61,6 +68,7 @@ src/panel.js                 右側面板
 src/style.js                 色碼、字體等設定值（集中管理）
 tests/                       Vitest 與 Playwright 測試
 scripts/validate-data.js     檢查 trips.json 格式
+scripts/build-single-html.js 產生單一檔案版 dist-single/index.html（npm run build:single）
 ```
 
 ## 6. 資料規則（trips.json）
@@ -100,6 +108,7 @@ scripts/validate-data.js     檢查 trips.json 格式
 4. 路線：弧線、圖示、圖例（先做靜態；「路線長出來」的動畫做得到再做，做不到改成淡入）
 5. 資訊面板：費用計算、明細、來源、估計值標記
 6. 手機版與部署：底部抽屜、不支援 WebGL 時顯示文字版目的地清單、GitHub Pages
+7. 交付：整理成單一 `index.html` 放在 `main`，原始碼留在 `source` 分支
 
 ---
 
@@ -125,6 +134,7 @@ scripts/validate-data.js     檢查 trips.json 格式
 
 - [ ] `npm install` 沒有錯誤
 - [ ] `npm run build` 成功
+- [ ] `npm run build:single` 成功（產生單一檔案版）
 - [ ] `npm run dev` 開得起來，瀏覽器 console 沒有紅字錯誤
 
 ### 第二關：自動測試

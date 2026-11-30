@@ -187,6 +187,7 @@ v1 只做「漢堡 → 一個國家」：一次選一個國家，看那一趟的
 ## 決定紀錄
 
 - 部署：GitHub Pages。
+- 交付格式：作業要求整理成單一 `index.html`。`main` 分支只留 `README.md`、`CLAUDE.md`、`SPEC.md`、`index.html`（程式、樣式、資料全部嵌在裡面，約 1.1 MB），Pages 直接從 `main` 發布；完整原始碼與測試保留在 `source` 分支，改完用 `npm run build:single` 重新產生。
 - 資料：直接編輯 JSON。
 - 範圍：一次只呈現漢堡到一個國家，不做多國串聯，也不疊多條路線。
 - 德國境內一日遊：v1 不做。
