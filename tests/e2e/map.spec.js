@@ -1,6 +1,6 @@
 // 畫面與互動檢核（CLAUDE.md 第 9 節第三關）
 import { test, expect } from '@playwright/test';
-import { COLORS, ELEVATION, hexToRgb } from '../../src/style.js';
+import { COLORS, DERIVED, ELEVATION, hexToRgb } from '../../src/style.js';
 
 // 等地圖畫好：deck.gl 載入完成、圖層都準備好
 async function waitForMap(page) {
@@ -45,7 +45,7 @@ function expectColor(actual, hex, label) {
   expect(diff, `${label}：畫面上是 rgb(${actual})，應該接近 ${hex}`).toBeLessThanOrEqual(6);
 }
 
-test('開啟時：整個歐洲在畫面內、德國是起點色、其他國家是一般色、沒有錯誤', async ({ page }, info) => {
+test('開啟時：整個歐洲在畫面內、德國是起點色、目的地稍亮、沒有錯誤', async ({ page }, info) => {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
@@ -79,8 +79,10 @@ test('開啟時：整個歐洲在畫面內、德國是起點色、其他國家�
   // 德國中心是起點色，法國中心是一般國家色，北大西洋是海面色
   const de = await project(page, 10.4, 51.0, ELEVATION.base);
   expectColor(await pixelAt(page, de.x, de.y), COLORS.originTop, '德國頂面');
+  const es = await project(page, -3.5, 40, ELEVATION.base);
+  expectColor(await pixelAt(page, es.x, es.y), COLORS.countryTop, '西班牙頂面（沒有行程）');
   const fr = await project(page, 2.5, 46.8, ELEVATION.base);
-  expectColor(await pixelAt(page, fr.x, fr.y), COLORS.countryTop, '法國頂面');
+  expectColor(await pixelAt(page, fr.x, fr.y), DERIVED.tripTop, '法國頂面（有行程，稍亮一階）');
   const sea = await project(page, 3.5, 56, 0); // 北海
   expectColor(await pixelAt(page, sea.x, sea.y), COLORS.sea, '海面（北海）');
 

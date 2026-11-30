@@ -120,3 +120,37 @@ body.panel-collapsed .panel-body {
     height: 52px;
   }
 }
+
+/* 滑鼠停留在國家上時的國名 */
+.map-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 10px;
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.close-btn {
+  margin-top: 20px;
+  padding: 6px 18px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.close-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

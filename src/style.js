@@ -19,6 +19,23 @@ export const FONTS = {
   body: "'Noto Sans TC', sans-serif",
 };
 
+// 由上面的色碼衍生的顏色（SPEC「國家板塊」表格）
+export const DERIVED = {
+  tripTop: '#EFDFC1', // 有行程、未選取：一般國家頂面「稍亮一階」，暗示可以點
+  fadeToSea: 0.45, // 有選取時，其他國家往海面色淡化的比例（0＝不變，1＝和海面同色）
+  hoverOutline: COLORS.ink, // 滑鼠停留時的邊框顏色
+  hoverOutlineWidth: 2.5,
+};
+
+// 鏡頭
+export const CAMERA = {
+  flyMs: 1000, // 選國家後飛過去的時間
+  maxZoom: 4.8, // 飛過去時最多放大到多少（漢堡和哥本哈根很近，不限制會放太大）
+  minPadLon: 3, // 飛過去時，漢堡和目的地國家外面至少再留幾度經度
+  minPadLat: 2, // 同上，緯度
+  raisedPadLat: 4, // 北邊再多留幾度，給升高的板塊（它在畫面上會往上長）
+};
+
 // 起點國家（德國）的 ISO 三碼
 export const ORIGIN_COUNTRY = 'DEU';
 
