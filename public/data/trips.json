@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "origin": "hamburg",
+    "originCity": { "zh": "漢堡", "en": "Hamburg", "country": "DEU", "lon": 9.9937, "lat": 53.5511 },
+    "currency": "EUR",
+    "twdRate": 36,
+    "asOf": "2026-11-30",
+    "note": "金額皆為每人、[最低, 最高] 區間；dailyCost 含青旅多人房、吃、市內交通與少量門票"
+  },
+  "destinations": {
+    "CZE": {
+      "countryZh": "捷克",
+      "city": { "zh": "布拉格", "en": "Prague", "lon": 14.4378, "lat": 50.0755 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "bus", "operator": "FlixBus", "price": [20, 50], "hours": 9, "source": "https://www.omio.co.uk/coaches/hamburg/prague" },
+        { "dir": "back", "mode": "bus", "operator": "FlixBus", "price": [20, 50], "hours": 9, "source": "https://www.omio.co.uk/coaches/hamburg/prague" }
+      ],
+      "dailyCost": [35, 60],
+      "dailyCostSource": "https://www.hostelz.com/en/backpacking-prag-budget-travel-guide",
+      "highlights": ["天文鐘", "查理大橋", "布拉格城堡", "舊城廣場"],
+      "tips": "漢堡沒有廉航直飛布拉格，搭巴士最划算，車程約 9 小時，可考慮夜車班次省一晚住宿。"
+    },
+    "AUT": {
+      "countryZh": "奧地利",
+      "city": { "zh": "維也納", "en": "Vienna", "lon": 16.3738, "lat": 48.2082 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "flight", "operator": "Eurowings", "price": [50, 70], "hours": 1.5, "source": "https://www.eurowings.com/en/booking/offers/flights-from/DE/HAM/to/AT/VIE.html" },
+        { "dir": "back", "mode": "flight", "operator": "Eurowings", "price": [50, 70], "hours": 1.5, "source": "https://www.eurowings.com/en/booking/offers/flights-from/DE/HAM/to/AT/VIE.html" }
+      ],
+      "dailyCost": [90, 130],
+      "dailyCostSource": null,
+      "highlights": ["美泉宮", "聖史蒂芬大教堂", "國家歌劇院站票", "市政廳廣場溜冰場"],
+      "tips": "廉航只有 Eurowings 直飛，票價只含小包包，登機箱或托運另外加錢。四國裡物價最高。"
+    },
+    "HUN": {
+      "countryZh": "匈牙利",
+      "city": { "zh": "布達佩斯", "en": "Budapest", "lon": 19.0402, "lat": 47.4979 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "flight", "operator": "Wizz Air / Eurowings", "price": [50, 90], "hours": 1.75, "source": "https://www.airline-direct.de/fluege/von/Hamburg-HAM/nach/Budapest-BUD" },
+        { "dir": "back", "mode": "flight", "operator": "Eurowings", "price": [50, 90], "hours": 1.75, "source": "https://www.en.kayak.de/flight-routes/Budapest-Ferenc-Liszt-Intl-BUD/Hamburg-HAM" }
+      ],
+      "dailyCost": [40, 55],
+      "dailyCostSource": "https://thebettervacation.com/zh-TW/budapest/budapest-trip-cost/",
+      "highlights": ["國會大廈", "漁人堡", "塞切尼溫泉", "多瑙河夜景"],
+      "tips": "直飛主要是 Eurowings；Wizz Air 常較便宜但多半要轉機。泡溫泉另抓約 €37。當地用福林。"
+    },
+    "DNK": {
+      "countryZh": "丹麥",
+      "city": { "zh": "哥本哈根", "en": "Copenhagen", "lon": 12.5683, "lat": 55.6761 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "bus", "operator": "FlixBus", "price": [25, 50], "hours": 6, "source": "https://www.wanderu.com/en-us/bus/de-hh/hamburg/dk/copenhagen/" },
+        { "dir": "back", "mode": "bus", "operator": "FlixBus", "price": [20, 50], "hours": 6, "source": "https://www.wanderu.com/en-gb/bus/dk/copenhagen/de-hh/hamburg/?cur=EUR" }
+      ],
+      "dailyCost": [50, 80],
+      "dailyCostSource": "https://www.hostelz.com/backpacking-copenhagen-denmark-budget-travel-guide",
+      "highlights": ["新港", "蒂沃利樂園", "克里斯欽自由城", "救主堂"],
+      "tips": "丹麥用克朗，但幾乎都能刷卡。ESN Hamburg 曾和 Kiel、Lübeck 合辦哥本哈根團，可留意。"
+    },
+    "NLD": {
+      "countryZh": "荷蘭",
+      "city": { "zh": "阿姆斯特丹", "en": "Amsterdam", "lon": 4.9041, "lat": 52.3676 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "bus", "operator": "FlixBus", "price": [14, 45], "hours": 6.5, "source": "https://www.omio.com/travel/hamburg/amsterdam" },
+        { "dir": "back", "mode": "bus", "operator": "FlixBus", "price": [24, 45], "hours": 6.5, "source": "https://www.omio.com/trains/amsterdam/hamburg" }
+      ],
+      "dailyCost": [70, 120],
+      "dailyCostSource": "https://thesavvybackpacker.com/city-price-guides/",
+      "highlights": ["運河區", "國家博物館", "梵谷博物館", "安妮之家"],
+      "tips": "熱門博物館要先上網預約時段。住宿貴，越早訂越好。"
+    },
+    "SWE": {
+      "countryZh": "瑞典",
+      "city": { "zh": "斯德哥爾摩", "en": "Stockholm", "lon": 18.0686, "lat": 59.3293 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "train", "operator": "RDC Nachtexpress（夜車）", "price": [40, 90], "hours": 12, "source": "https://everyrail.com/trains/stockholm-to-hamburg/", "note": "€40 為最低座位票，上限為估計" },
+        { "dir": "back", "mode": "train", "operator": "RDC Nachtexpress（夜車）", "price": [40, 90], "hours": 12, "source": "https://www.seat61.com/trains-and-routes/hamburg-to-stockholm-by-sleeper-train.htm", "note": "€40 為最低座位票，上限為估計" }
+      ],
+      "dailyCost": [55, 85],
+      "dailyCostSource": "https://thesavvybackpacker.com/city-price-guides/",
+      "highlights": ["老城區 Gamla stan", "瓦薩沉船博物館", "市政廳"],
+      "tips": "2026 年 9 月起夜車改由 RDC 經營，一週只有三班，訂票前先確認時刻表。"
+    },
+    "GBR": {
+      "countryZh": "英國",
+      "city": { "zh": "倫敦", "en": "London", "lon": -0.1276, "lat": 51.5072 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "flight", "operator": "easyJet", "price": [44, 90], "hours": 1.7, "source": "https://www.skyscanner.ie/routes/hamb/lgw/hamburg-to-london-gatwick.html", "note": "上限為估計" },
+        { "dir": "back", "mode": "flight", "operator": "easyJet", "price": [44, 90], "hours": 1.7, "source": "https://www.skyscanner.ie/routes/hamb/lgw/hamburg-to-london-gatwick.html", "note": "上限為估計" }
+      ],
+      "dailyCost": [80, 130],
+      "dailyCostSource": null,
+      "highlights": ["大英博物館", "國家美術館", "泰晤士河", "哈利波特相關景點"],
+      "tips": "台灣護照入境英國要先申請電子旅行許可 ETA。國立博物館免費。"
+    },
+    "FRA": {
+      "countryZh": "法國",
+      "city": { "zh": "巴黎", "en": "Paris", "lon": 2.3522, "lat": 48.8566 },
+      "nights": 3,
+      "segments": [
+        { "dir": "out", "mode": "flight", "operator": "easyJet / Transavia", "price": [50, 90], "hours": 1.5, "source": "https://www.omio.co.uk/flights/hamburg", "note": "上限為估計" },
+        { "dir": "back", "mode": "flight", "operator": "easyJet / Transavia", "price": [50, 90], "hours": 1.5, "source": "https://www.omio.co.uk/flights/hamburg", "note": "上限為估計" }
+      ],
+      "dailyCost": [70, 110],
+      "dailyCostSource": null,
+      "highlights": ["羅浮宮", "奧賽美術館", "艾菲爾鐵塔", "蒙馬特"],
+      "tips": "不少博物館對歐盟學生免費，持德國居留是否適用要再確認。"
+    }
+  }
+}
