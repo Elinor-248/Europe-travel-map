@@ -6,6 +6,7 @@
 // 做的事情：
 // 1. 只留歐洲國家（外加土耳其、賽普勒斯，讓地圖東南角不會空一塊）
 // 2. 用一個「歐洲框框」把框外的部分裁掉：海外領地（法屬圭亞那等）、俄羅斯東半部、北極群島都會被切掉
+//    俄羅斯另外只留到東經 40 度
 // 3. 座標只留小數點後 2 位（約 1 公里），讓檔案變小；相鄰國家的共用邊界會一起變，不會出現縫隙
 // 4. 刪掉裁切後剩下的小碎島
 
@@ -16,6 +17,11 @@ import { fileURLToPath } from 'node:url';
 // 歐洲框框：[最西經度, 最南緯度, 最東經度, 最北緯度]
 // validate-data.js 也用同一個範圍檢查城市經緯度
 export const EUROPE_BBOX = [-25, 34, 45, 72];
+
+// 個別國家另外裁得更窄：俄羅斯只留到東經 40 度（約和烏克蘭東界齊平），免得右邊一大片
+const COUNTRY_BBOX = {
+  RUS: [-25, 34, 40, 72],
+};
 
 const EXTRA_COUNTRIES = ['TUR', 'CYP'];
 const DECIMALS = 2;
@@ -76,12 +82,13 @@ function ringArea(ring) {
 
 function processFeature(f) {
   const g = f.geometry;
+  const bbox = COUNTRY_BBOX[f.properties.ADM0_A3] || EUROPE_BBOX;
   const polygons = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
   const parts = [];
   for (const poly of polygons) {
     const rings = [];
     for (let i = 0; i < poly.length; i++) {
-      const clipped = clipRing(poly[i], EUROPE_BBOX);
+      const clipped = clipRing(poly[i], bbox);
       const r = clipped.length >= 3 ? roundRing(clipped) : null;
       if (r) rings.push(r);
       else if (i === 0) break; // 外框被裁光了，整塊不要
