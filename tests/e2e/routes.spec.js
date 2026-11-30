@@ -19,7 +19,11 @@ async function selectAndWait(page, code) {
 // 擷取以 (x, y) 為中心、邊長 size 的方塊，算出深藍色和面板奶油色各佔多少比例
 async function colorMix(page, x, y, size) {
   const half = Math.floor(size / 2);
-  const shot = await page.screenshot({ clip: { x: Math.round(x) - half, y: Math.round(y) - half, width: size, height: size } });
+  return colorMixRect(page, x - half, y - half, size, size);
+}
+// 同上，但擷取任意長方形（左上角 x, y，寬 w，高 h）
+async function colorMixRect(page, x, y, w, h) {
+  const shot = await page.screenshot({ clip: { x: Math.round(x), y: Math.round(y), width: w, height: h } });
   return page.evaluate(
     async ([b64, ink, panel]) => {
       const img = new Image();
@@ -190,5 +194,62 @@ test('每個目的地：路線畫完，城市名稱都在地圖內、互不重�
     }, ROUTE.iconPx);
     expect(hit(a, icon), `${code}：漢堡的名稱不應該壓到交通圖示`).toBe(false);
     expect(hit(b, icon), `${code}：${trips.destinations[code].city.zh}的名稱不應該壓到交通圖示`).toBe(false);
+  }
+});
+
+test('路線不會被升起的板塊擋住而斷掉；漢堡和目的地的圓點完整', async ({ page }, info) => {
+  await page.goto('./');
+  await waitForMap(page);
+  for (const code of ['SWE', 'CZE', 'AUT']) {
+    await selectAndWait(page, code);
+    const geo = await page.evaluate(() => {
+      const deck = window.__travelMap.deck;
+      const vp = deck.getViewports()[0];
+      const r = deck.getCanvas().getBoundingClientRect();
+      const toScreen = (p) => {
+        const [x, y] = vp.project(p);
+        return { x: x + r.left, y: y + r.top };
+      };
+      const l = window.__travelMap.routeInfo().lines[0];
+      return {
+        mode: l.mode,
+        path: l.path ? l.path.map(toScreen) : null,
+        icon: toScreen(l.iconAt),
+        dots: [toScreen(l.from), toScreen(l.cityAt)],
+      };
+    });
+    const covers = await page.evaluate(() =>
+      [...document.querySelectorAll('.city-label, .map-legend')].map((el) => {
+        const b = el.getBoundingClientRect();
+        return { x: b.left - 6, y: b.top - 6, w: b.width + 12, h: b.height + 12 };
+      }),
+    );
+    const hidden = (p) =>
+      Math.hypot(p.x - geo.icon.x, p.y - geo.icon.y) < ROUTE.iconPx / 2 + 6 ||
+      covers.some((c) => p.x > c.x && p.x < c.x + c.w && p.y > c.y && p.y < c.y + c.h);
+
+    // 圓點：上半部和下半部都要是深藍（陷進板塊時，下半部會被切掉）
+    for (const [i, d] of geo.dots.entries()) {
+      const name = i === 0 ? '漢堡' : '目的地';
+      // 只看圓心正上方、正下方 5×2 的小塊（深藍核心半徑約 4 像素，框太大會量到圓外）
+      const top = await colorMixRect(page, d.x - 2, d.y - 3, 5, 2);
+      const bottom = await colorMixRect(page, d.x - 2, d.y + 1, 5, 2);
+      expect(top.ink, `${code}：${name}圓點上半部（深藍比例 ${top.ink.toFixed(2)}）`).toBeGreaterThan(0.6);
+      expect(bottom.ink, `${code}：${name}圓點下半部（深藍比例 ${bottom.ink.toFixed(2)}）`).toBeGreaterThan(0.6);
+    }
+
+    // 地面線（實線）：沿路每一段都看得到線
+    if (geo.mode === 'train') {
+      const pts = geo.path;
+      const missing = [];
+      for (let k = 2; k < pts.length - 2; k += 3) {
+        const p = pts[k];
+        if (hidden(p)) continue;
+        const mix = await colorMix(page, p.x, p.y, 7);
+        if (mix.ink === 0) missing.push(`第 ${k} 點 (${Math.round(p.x)}, ${Math.round(p.y)})`);
+      }
+      expect(missing, `${code}：這些位置看不到路線（被擋住或斷掉）`).toEqual([]);
+    }
+    if (info.project.name === 'desktop') await page.screenshot({ path: `tests/screenshots/fix-desktop-route-${code}.png` });
   }
 });

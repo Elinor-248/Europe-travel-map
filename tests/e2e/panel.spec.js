@@ -36,7 +36,7 @@ test('面板順序：目的地與天數 → 總費用 → 去回程交通 → �
   await expect(panel.locator('#segment-out')).toContainText('FlixBus・約 9 小時');
 
   // 景點、注意事項
-  await expect(panel.locator('.highlights li')).toHaveText(trips.destinations.CZE.highlights);
+  await expect(panel.locator('.highlights li')).toHaveText(trips.destinations.CZE.highlights.map((h) => `${h}↗`));
   await expect(panel.locator('.tips')).toHaveText(trips.destinations.CZE.tips);
 
   // 布拉格沒有估計值
@@ -134,4 +134,29 @@ test('桌機不顯示 ✕（用面板底部的「關閉」）', async ({ page },
   await waitForMap(page);
   await expect(page.locator('.close-x')).toBeHidden();
   await expect(page.getByRole('button', { name: '關閉', exact: true })).toBeVisible();
+});
+
+test('景點可以點，另開分頁到 Google 地圖搜尋「景點＋城市」', async ({ page }, info) => {
+  await page.goto('./#country=FRA');
+  await waitForMap(page);
+  const d = trips.destinations.FRA;
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: '展開' }).click();
+  const links = page.locator('.highlights a');
+  await expect(links).toHaveCount(d.highlights.length);
+  for (const [i, h] of d.highlights.entries()) {
+    const href = await links.nth(i).getAttribute('href');
+    const url = new URL(href);
+    expect(url.origin + url.pathname).toBe('https://www.google.com/maps/search/');
+    expect(url.searchParams.get('api')).toBe('1');
+    expect(url.searchParams.get('query')).toBe(`${h} ${d.city.zh}`);
+    expect(await links.nth(i).getAttribute('target')).toBe('_blank');
+    expect(await links.nth(i).getAttribute('rel')).toContain('noopener');
+  }
+  // 點了會開新分頁（不真的連到 Google，只確認有開）
+  await page.context().route('https://www.google.com/**', (r) => r.fulfill({ status: 200, body: 'ok' }));
+  const [popup] = await Promise.all([page.waitForEvent('popup'), links.first().click()]);
+  expect(popup.url()).toContain('google.com/maps/search');
+  await popup.close();
+  await links.first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `tests/screenshots/fix-${info.project.name}-highlights-FRA.png` });
 });

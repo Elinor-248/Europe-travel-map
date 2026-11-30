@@ -238,6 +238,11 @@ export function createMap(container, { geojson, trips, state, onRouteClick }) {
     return { code, lines, cityAt: [...to, raisedZ + ROUTE.lift] };
   }
 
+  // 路線、城市圓點一律畫在板塊上面：
+  // 路線爬上升起的目的地板塊時會穿過它的側牆，圓點也會陷進板塊頂面一半，
+  // 不這樣設定的話，路線會看起來斷掉、圓點只剩半個
+  const ON_TOP = { depthCompare: 'always' };
+
   function routeLayers() {
     if (!route) return [];
     const flights = route.lines.filter((l) => l.mode === 'flight');
@@ -248,6 +253,7 @@ export function createMap(container, { geojson, trips, state, onRouteClick }) {
     return [
       new DashedGrowArcLayer({
         id: 'route-flight',
+        parameters: ON_TOP,
         pickable: true,
         data: flights,
         getSourcePosition: (l) => l.source,
@@ -263,6 +269,7 @@ export function createMap(container, { geojson, trips, state, onRouteClick }) {
       }),
       new PathLayer({
         id: 'route-train',
+        parameters: ON_TOP,
         pickable: true,
         data: visible('train'),
         getPath: (l) => l.shown,
@@ -275,6 +282,7 @@ export function createMap(container, { geojson, trips, state, onRouteClick }) {
       }),
       new PathLayer({
         id: 'route-bus',
+        parameters: ON_TOP,
         pickable: true,
         data: visible('bus'),
         getPath: (l) => l.shown,
@@ -290,6 +298,7 @@ export function createMap(container, { geojson, trips, state, onRouteClick }) {
       }),
       new ScatterplotLayer({
         id: 'route-cities',
+        parameters: ON_TOP,
         data: cityPoints,
         getPosition: (p) => p.position,
         getRadius: ROUTE.dotPx,
@@ -311,7 +320,7 @@ export function createMap(container, { geojson, trips, state, onRouteClick }) {
         getSize: ROUTE.iconPx,
         sizeUnits: 'pixels',
         billboard: true,
-        parameters: { depthCompare: 'always' }, // 圖示永遠畫在最上層，不會被板塊擋住
+        parameters: ON_TOP, // 圖示也永遠畫在最上層
       }),
     ];
   }
@@ -560,6 +569,8 @@ export function createMap(container, { geojson, trips, state, onRouteClick }) {
             mode: l.mode,
             dirs: l.dirs,
             iconAt: l.iconAt,
+            path: l.path, // 地面線經過的每一點（飛機弧線沒有）
+            cityAt: route.cityAt,
             from: l.source ?? l.path[0],
             to: l.target ?? l.path[l.path.length - 1],
           }))

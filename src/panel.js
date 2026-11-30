@@ -19,6 +19,11 @@ function siteName(url) {
   }
 }
 
+// 景點的 Google 地圖搜尋連結（不需要金鑰；搜尋「景點名稱＋城市」，找得比較準）
+export function mapsUrl(place, city) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place} ${city.zh}`)}`;
+}
+
 const badge = (text = '估計值') => `<span class="badge">${esc(text)}</span>`;
 
 // 沒選國家時：標題、說明、目的地清單（可以用鍵盤操作；不支援 WebGL 時也靠它選目的地）
@@ -108,7 +113,12 @@ function tripHtml(trips, code, { noMap }) {
 
     <section class="block" aria-labelledby="h-spots">
       <h2 id="h-spots">景點與每日花費</h2>
-      <ul class="highlights">${d.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
+      <ul class="highlights">${d.highlights
+        .map(
+          (h) =>
+            `<li><a href="${esc(mapsUrl(h, d.city))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖查看${esc(h)}（另開新分頁）">${esc(h)}<span class="ext" aria-hidden="true">↗</span></a></li>`,
+        )
+        .join('')}</ul>
       <p class="daily">每日花費 <strong>${formatEur(d.dailyCost)}</strong> ${est.daily ? badge() : ''}</p>
       ${meta.note ? `<p class="small">${esc(meta.note)}</p>` : ''}
     </section>
