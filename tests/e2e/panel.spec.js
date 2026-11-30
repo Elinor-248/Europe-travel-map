@@ -127,3 +127,11 @@ test('點地圖上的路線圖示，面板（手機是抽屜）展開並捲到�
   // 點路線不會取消選取
   expect(await page.evaluate(() => window.__travelState.selected)).toBe('CZE');
 });
+
+test('桌機不顯示 ✕（用面板底部的「關閉」）', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '只檢查桌機');
+  await page.goto('./#country=CZE');
+  await waitForMap(page);
+  await expect(page.locator('.close-x')).toBeHidden();
+  await expect(page.getByRole('button', { name: '關閉', exact: true })).toBeVisible();
+});

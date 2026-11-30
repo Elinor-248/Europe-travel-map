@@ -137,6 +137,7 @@ export function createPanel(el, { trips, state, noMap = false }) {
     <button class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body">
       <span class="panel-toggle-label">收合</span>
     </button>
+    <button class="close-x" type="button" aria-label="關閉這個目的地，回到開啟畫面" hidden>✕</button>
     <div class="panel-body" id="panel-body" aria-live="polite"></div>
   `;
   const body = el.querySelector('.panel-body');
@@ -172,6 +173,15 @@ export function createPanel(el, { trips, state, noMap = false }) {
     void body.offsetWidth;
     body.classList.add('fade-in');
   }
+
+  // 手機抽屜右上角的 ✕：有選目的地時才出現（抽屜收合時也按得到；桌機用底部的「關閉」）
+  const closeX = el.querySelector('.close-x');
+  closeX.addEventListener('click', () => state.clear());
+  const updateCloseX = (code) => {
+    closeX.hidden = !code || noMap;
+  };
+  updateCloseX(state.selected);
+  state.subscribe(updateCloseX);
 
   render(state.selected);
   state.subscribe((code) => {

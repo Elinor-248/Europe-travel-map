@@ -114,3 +114,46 @@ test('觸控：一指拖曳移動地圖、兩指縮放、點一下選國家', as
   await page.touchscreen.tap(cz.x, cz.y);
   await expect.poll(() => page.evaluate(() => window.__travelState.selected)).toBe('CZE');
 });
+
+test('抽屜收合時也有 ✕ 關閉鈕，按了回到開啟畫面；不會和其他按鈕或標題疊在一起', async ({ page }) => {
+  await page.goto('./');
+  await waitForMap(page);
+  const closeX = page.getByRole('button', { name: '關閉這個目的地，回到開啟畫面' });
+  // 沒選目的地時不出現
+  await expect(closeX).toBeHidden();
+
+  await page.evaluate(() => window.__travelState.select('CZE'));
+  await expect(closeX).toBeVisible();
+  await expect(page.locator('.panel-toggle')).toHaveText('展開');
+
+  // 不和「展開」按鈕、目的地標題、英文城市名疊在一起
+  const hit = (p, q) => p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height;
+  const x = await closeX.boundingBox();
+  for (const sel of ['.panel-toggle', '#panel h1', '#panel .eyebrow']) {
+    const b = await page.locator(sel).boundingBox();
+    // 標題文字實際寬度（不是整行），用 Range 量
+    const box =
+      sel === '.panel-toggle'
+        ? b
+        : await page.locator(sel).evaluate((el) => {
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            const rr = r.getBoundingClientRect();
+            return { x: rr.x, y: rr.y, width: rr.width, height: rr.height };
+          });
+    expect(hit(x, box), `✕ 不應該壓到 ${sel}`).toBe(false);
+  }
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'tests/screenshots/m6-mobile-close-x.png' });
+
+  await closeX.click();
+  expect(await page.evaluate(() => window.__travelState.selected)).toBeNull();
+  expect(await page.evaluate(() => location.hash)).toBe('');
+  await expect(closeX).toBeHidden();
+
+  // 抽屜展開時也一樣按得到
+  await page.evaluate(() => window.__travelState.select('GBR'));
+  await page.getByRole('button', { name: '展開' }).click();
+  await closeX.click();
+  expect(await page.evaluate(() => window.__travelState.selected)).toBeNull();
+});

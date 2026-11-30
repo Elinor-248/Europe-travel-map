@@ -87,6 +87,11 @@ h1 {
   outline-offset: 2px;
 }
 
+/* 手機抽屜的 ✕ 關閉鈕：桌機不顯示（桌機用面板底部的「關閉」） */
+.close-x {
+  display: none;
+}
+
 /* 收合：面板縮成一條窄邊，只留按鈕 */
 body.panel-collapsed #panel {
   width: 72px;
@@ -485,6 +490,30 @@ body.no-webgl .panel-toggle {
   .panel-toggle {
     top: 14px;
   }
+  .close-x:not([hidden]) {
+    position: absolute;
+    top: 14px;
+    right: 84px; /* 在「展開／收合」按鈕左邊 */
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .close-x:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
   .eyebrow {
     font-size: 17px;
   }
@@ -493,7 +522,7 @@ body.no-webgl .panel-toggle {
     margin-bottom: 4px;
   }
   .trip-head {
-    padding-right: 72px;
+    padding-right: 120px; /* 讓出右上角 ✕ 和「展開」兩個按鈕 */
   }
   .hint {
     font-size: 14px;
